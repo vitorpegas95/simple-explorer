@@ -13,16 +13,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A single job: macOS runners are scarce, and two would double the wait.
   test:
     runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - run: swift test
-
-  build:
-    runs-on: macos-26
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
       - run: ./scripts/make-dmg.sh
