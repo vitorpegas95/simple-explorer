@@ -38,7 +38,7 @@ enum FileOps {
         let ext = isFolder ? "" : ns.pathExtension
         let base = ext.isEmpty ? name : ns.deletingPathExtension
         let suffix = ext.isEmpty ? "" : "." + ext
-        let stem = copy ? base + " - Cópia" : base
+        let stem = copy ? L("%@ - Copy", base) : base
         var candidate = folder.appendingPathComponent(stem + suffix)
         var n = 2
         while exists(candidate) {
@@ -50,7 +50,7 @@ enum FileOps {
 
     static func validate(name: String) throws {
         if name.isEmpty || name == "." || name == ".." || name.contains("/") || name.contains(":") {
-            throw OpError(message: "O nome não pode estar vazio nem conter «/» ou «:».")
+            throw OpError(message: L("The name can’t be empty or contain “/” or “:”."))
         }
     }
 
@@ -60,19 +60,19 @@ enum FileOps {
         if target.path == url.path { return url }
         // Mudar só maiúsculas/minúsculas aponta para o mesmo ficheiro num volume case-insensitive.
         let caseOnly = target.path.lowercased() == url.path.lowercased()
-        if exists(target) && !caseOnly { throw OpError(message: "Já existe um item chamado «\(name)» nesta pasta.") }
+        if exists(target) && !caseOnly { throw OpError(message: L("This folder already has an item named “%@”.", name)) }
         try fm.moveItem(at: url, to: target)
         return target
     }
 
     static func newFolder(in folder: URL) throws -> URL {
-        let url = freeName("Nova pasta", in: folder, copy: false, isFolder: true)
+        let url = freeName(L("New folder"), in: folder, copy: false, isFolder: true)
         try fm.createDirectory(at: url, withIntermediateDirectories: false)
         return url
     }
 
     static func newFile(in folder: URL) throws -> URL {
-        let url = freeName("Novo documento de texto.txt", in: folder, copy: false)
+        let url = freeName(L("New text document") + ".txt", in: folder, copy: false)
         try Data().write(to: url, options: .withoutOverwriting)
         return url
     }
@@ -96,9 +96,9 @@ enum FileOps {
         for source in sources {
             let name = source.lastPathComponent
             do {
-                guard exists(source) else { throw OpError(message: "o item já não existe") }
+                guard exists(source) else { throw OpError(message: L("the item no longer exists")) }
                 if samePath(source, folder) || isInside(folder.resolvingSymlinksInPath(), source.resolvingSymlinksInPath()) {
-                    throw OpError(message: "a pasta de destino está dentro da pasta de origem")
+                    throw OpError(message: L("the destination folder is inside the source folder"))
                 }
                 let isFolder = FileItem(url: source).isFolder
                 var target = folder.appendingPathComponent(name)
@@ -112,7 +112,7 @@ enum FileOps {
                     case .keepBoth: target = freeName(name, in: folder, copy: false, isFolder: isFolder)
                     case .replace:
                         if isInside(source.resolvingSymlinksInPath(), target.resolvingSymlinksInPath()) {
-                            throw OpError(message: "não é possível substituir a pasta que contém o próprio item")
+                            throw OpError(message: L("can’t replace the folder that contains the item itself"))
                         }
                         var trashed: NSURL?
                         try fm.trashItem(at: target, resultingItemURL: &trashed)
@@ -143,7 +143,7 @@ enum FileOps {
                 switch step {
                 case let .moveBack(from, to):
                     let caseOnly = from.path.lowercased() == to.path.lowercased()
-                    if exists(to) && !caseOnly { throw OpError(message: "já existe um item no local original") }
+                    if exists(to) && !caseOnly { throw OpError(message: L("an item already exists at the original location")) }
                     try fm.moveItem(at: from, to: to)
                 case let .trashCreated(url): try fm.trashItem(at: url, resultingItemURL: nil)
                 }
@@ -153,10 +153,10 @@ enum FileOps {
     }
 
     static func zip(_ urls: [URL]) throws -> URL {
-        guard let first = urls.first else { throw OpError(message: "Nada selecionado.") }
+        guard let first = urls.first else { throw OpError(message: L("Nothing selected.")) }
         let folder = first.deletingLastPathComponent()
         guard urls.allSatisfy({ samePath($0.deletingLastPathComponent(), folder) }) else {
-            throw OpError(message: "Só é possível comprimir itens da mesma pasta.")
+            throw OpError(message: L("Only items in the same folder can be compressed together."))
         }
         let base = urls.count == 1
             ? (FileItem(url: first).isFolder ? first.lastPathComponent : first.deletingPathExtension().lastPathComponent)
@@ -172,7 +172,7 @@ enum FileOps {
         try p.run()
         p.waitUntilExit()
         guard p.terminationStatus == 0 else {
-            throw OpError(message: "A compressão falhou (código \(p.terminationStatus)).")
+            throw OpError(message: L("Compression failed (code %ld).", Int(p.terminationStatus)))
         }
         return target
     }

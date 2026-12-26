@@ -1,25 +1,34 @@
 # Simple Explorer
 
-Explorador de ficheiros para macOS que funciona como o do Windows 11. Nativo, em Swift (AppKit + SwiftUI), sem dependências.
+A file explorer for macOS that works like the one in Windows 11. Native Swift (AppKit + SwiftUI), no dependencies.
 
-*A Windows 11-style file explorer for macOS, written in native Swift. The interface is in European Portuguese.*
+[Português](README.pt-PT.md)
 
-![Janela do Simple Explorer com barra de endereço, Acesso Rápido e lista de ficheiros](docs/screenshot.png)
+![Simple Explorer window with address bar, Quick Access and file list](docs/screenshot.png)
 
-## Funcionalidades
+## Features
 
-- **Barra de endereço** com cada pasta clicável, menus de subpastas e caminho editável e copiável.
-- **Barra lateral** com pastas afixadas, pastas mais usadas e discos com o espaço livre.
-- **Separadores**, vistas de detalhes e de ícones, e pesquisa por nome nas subpastas.
-- **Cortar, copiar e colar** ficheiros, compatível com o Finder.
-- **Open with VS Code** no menu de contexto da app e, opcionalmente, no do Finder.
-- **Eliminar e substituir** enviam para o Lixo, e ⌘Z desfaz.
+- **Address bar** with clickable folders, subfolder menus, and a path you can edit and copy.
+- **Sidebar** with pinned folders, most used folders, and drives with their free space.
+- **Tabs**, details and icon views, and search by name in subfolders.
+- **Cut, copy and paste** files, compatible with Finder.
+- **Open with VS Code** in the app's context menu and, optionally, in Finder's.
+- **Delete and replace** send items to the Trash, and ⌘Z undoes them.
+- **English and European Portuguese**, following the system language.
 
-## Instalação
+## Install
 
-Requisitos: macOS 14 ou superior e Xcode 16 ou superior. Só foi testado em Apple Silicon com macOS 27.
+Requires macOS 14 or later on Apple Silicon. Only tested on macOS 27.
 
-Não há uma versão pronta a descarregar, por isso é preciso compilar:
+1. Download the `.dmg` from the [latest release](https://github.com/vitorpegas95/simple-explorer/releases/latest).
+2. Open it and drag **Simple Explorer** to **Applications**.
+3. Open the app. macOS blocks it the first time because it is not notarized by Apple. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+To add **Open with VS Code** to Finder, choose **Simple Explorer → Add “Open with VS Code” to Finder**. It then appears under **Quick Actions** when you right-click a file or folder. If it does not show up, run `killall Finder`. To remove it, delete `~/Library/Services/Open with VS Code.workflow`.
+
+### Build from source
+
+Requires Xcode 16 or later.
 
 ```sh
 git clone https://github.com/vitorpegas95/simple-explorer.git
@@ -27,39 +36,38 @@ cd simple-explorer
 ./scripts/install.sh
 ```
 
-O script compila a app e instala-a em `/Applications`. Se houver um certificado «Apple Development» no Mac, usa-o para assinar; caso contrário, assina localmente, e o macOS pode voltar a pedir as permissões de acesso às pastas depois de cada compilação.
+## Translations
 
-### Open with VS Code no Finder
+Translations are welcome, and you don't need to know Swift:
 
-```sh
-./scripts/install-finder-action.sh
-```
+1. Copy `Resources/en.lproj` to a folder named after your language, such as `Resources/es.lproj` or `Resources/fr.lproj`.
+2. In `Localizable.strings`, translate the text on the right of each `=`. Keep `%@`, `%1$@`, `%2$@` and `%ld` as they are.
+3. In `Localizable.stringsdict`, translate the plural forms.
+4. Open a pull request.
 
-A opção aparece ao clicar com o botão direito num ficheiro ou pasta, em **Ações rápidas**. Se não aparecer, corra `killall Finder`. Para a remover, apague `~/Library/Services/Open with VS Code.workflow`.
+If you have Xcode, `swift test` checks that nothing is missing. To use the app in a language other than the system's, go to **System Settings → General → Language & Region → Applications**.
 
-## Atalhos
+In code, wrap every visible text in `L("English text")` and add it to all languages.
 
-| Atalho | Ação |
+## Shortcuts
+
+| Shortcut | Action |
 |---|---|
-| ⌘L | Editar ou copiar o endereço |
-| ⇧⌘C | Copiar como caminho |
-| Enter / F2 / ⌘⌫ | Abrir / mudar o nome / eliminar |
-| ⌘X ⌘C ⌘V ⌘Z | Cortar, copiar, colar, desfazer |
-| ⌥← ou Backspace, ⌥→, ⌥↑ | Retroceder, avançar, subir um nível |
-| ⌘T, ⌘W, ⌃Tab | Novo separador, fechar, seguinte |
-| ⇧⌘N | Nova pasta |
-| ⌘F, F5, Espaço | Procurar, atualizar, pré-visualizar |
+| ⌘L | Edit or copy the address |
+| ⇧⌘C | Copy as path |
+| Enter / F2 / ⌘⌫ | Open / rename / delete |
+| ⌘X ⌘C ⌘V ⌘Z | Cut, copy, paste, undo |
+| ⌥← or Backspace, ⌥→, ⌥↑ | Back, forward, up one level |
+| ⌘T, ⌘W, ⌃Tab | New tab, close, next |
+| ⇧⌘N | New folder |
+| ⌘F, F5, Space | Search, refresh, preview |
 | ⇧⌘E | Open with VS Code |
-| ⇧⌘. | Mostrar itens ocultos |
+| ⇧⌘. | Show hidden items |
 
-## Testes
+## Development
 
-```sh
-swift test
-```
+`swift test` runs the tests. They use temporary folders but leave a few small files in the Trash. `./scripts/make-dmg.sh` builds the release DMG.
 
-Os testes usam pastas temporárias, mas deixam alguns ficheiros pequenos no Lixo.
-
-## Licença
+## License
 
 [MIT](LICENSE)

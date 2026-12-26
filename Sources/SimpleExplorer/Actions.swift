@@ -67,20 +67,20 @@ enum Actions {
                     return choice
                 }
             }.value
-            finish(result, title: move ? "Alguns itens não foram movidos" : "Alguns itens não foram copiados")
+            finish(result, title: move ? L("Some items weren’t moved") : L("Some items weren’t copied"))
             if b.url == folder.plain { b.reveal(result.created) } else { b.reload() }
         }
     }
 
     private static func askConflict(_ target: URL, many: Bool) -> (ConflictChoice, Bool) {
         let alert = NSAlert()
-        alert.messageText = "Já existe um item chamado «\(target.lastPathComponent)» no destino."
-        alert.informativeText = "Se substituir, o item existente vai para o Lixo."
-        alert.addButton(withTitle: "Manter ambos")
-        alert.addButton(withTitle: "Substituir")
-        alert.addButton(withTitle: "Ignorar").keyEquivalent = "\u{1b}"
+        alert.messageText = L("The destination already has an item named “%@”.", target.lastPathComponent)
+        alert.informativeText = L("If you replace it, the existing item goes to the Trash.")
+        alert.addButton(withTitle: L("Keep both"))
+        alert.addButton(withTitle: L("Replace"))
+        alert.addButton(withTitle: L("Skip")).keyEquivalent = "\u{1b}"
         alert.showsSuppressionButton = many
-        alert.suppressionButton?.title = "Fazer o mesmo para todos os conflitos"
+        alert.suppressionButton?.title = L("Do this for all conflicts")
         let choice: ConflictChoice = switch alert.runModal() {
         case .alertFirstButtonReturn: .keepBoth
         case .alertSecondButtonReturn: .replace
@@ -109,7 +109,7 @@ enum Actions {
     static func undo(_ b: Browser) {
         guard let steps = undoStack.popLast() else { return }
         let errors = FileOps.undo(steps)
-        if !errors.isEmpty { fail("Não foi possível desfazer tudo", errors.joined(separator: "\n")) }
+        if !errors.isEmpty { fail(L("Couldn’t undo everything"), errors.joined(separator: "\n")) }
         b.reload()
     }
 
@@ -118,7 +118,7 @@ enum Actions {
         guard !urls.isEmpty else { return }
         Task {
             let result = await Task.detached { FileOps.trash(urls) }.value
-            finish(result, title: "Alguns itens não foram eliminados")
+            finish(result, title: L("Some items weren’t deleted"))
             b.reload()
         }
     }
@@ -130,7 +130,7 @@ enum Actions {
             undoStack.append([.moveBack(from: new, to: url)])
             b.reveal([new])
         } catch {
-            fail("Não foi possível mudar o nome", error.localizedDescription)
+            fail(L("Couldn’t rename the item"), error.localizedDescription)
             b.reload()
         }
     }
@@ -142,7 +142,7 @@ enum Actions {
             let url = try folder ? FileOps.newFolder(in: b.url) : FileOps.newFile(in: b.url)
             undoStack.append([.trashCreated(url)])
             b.reveal([url], rename: true)
-        } catch { fail("Não foi possível criar o item", error.localizedDescription) }
+        } catch { fail(L("Couldn’t create the item"), error.localizedDescription) }
     }
 
     static func zip(_ b: Browser) {
@@ -152,7 +152,7 @@ enum Actions {
                 let url = try await Task.detached { try FileOps.zip(urls) }.value
                 undoStack.append([.trashCreated(url)])
                 b.reveal([url])
-            } catch { fail("Não foi possível comprimir", error.localizedDescription) }
+            } catch { fail(L("Couldn’t compress"), error.localizedDescription) }
         }
     }
 
@@ -164,7 +164,7 @@ enum Actions {
         for item in items {
             if item.isFolder { controller(for: b)?.tabs.open(item.url) }
             else if !NSWorkspace.shared.open(item.url) {
-                fail("Não foi possível abrir «\(item.name)»", "Não há nenhuma aplicação associada a este tipo de ficheiro.")
+                fail(L("Couldn’t open “%@”", item.name), L("No app is associated with this type of file."))
             }
         }
     }
@@ -181,14 +181,14 @@ enum Actions {
 
     private static func openWith(_ urls: [URL], bundleIDs: [String], name: String) {
         guard let app = bundleIDs.lazy.compactMap({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }).first else {
-            return fail("O \(name) não está instalado", "Instale a aplicação e tente novamente.")
+            return fail(L("%@ isn’t installed", name), L("Install the app and try again."))
         }
         open(urls, with: app)
     }
 
     static func open(_ urls: [URL], with app: URL) {
         NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: .init()) { _, error in
-            if let error { DispatchQueue.main.async { fail("Não foi possível abrir", error.localizedDescription) } }
+            if let error { DispatchQueue.main.async { fail(L("Couldn’t open"), error.localizedDescription) } }
         }
     }
 
@@ -200,13 +200,13 @@ enum Actions {
             let (bytes, count) = await Task.detached { measure(urls) }.value
             let item = FileItem(url: first)
             let created = (try? first.resourceValues(forKeys: [.creationDateKey]))?.creationDate
-            var lines = ["Tamanho: \(Format.size(bytes))" + (count > 1 ? " (\(count) ficheiros)" : "")]
+            var lines = [L("Size: %@", Format.size(bytes)) + (count > 1 ? " (" + L("%ld files", count) + ")" : "")]
             if urls.count == 1 {
-                lines = ["Tipo: \(item.kind)", "Localização: \(first.deletingLastPathComponent().path)"] + lines
-                    + ["Criado: \(Format.date(created))", "Modificado: \(Format.date(item.modified))"]
+                lines = [L("Type: %@", item.kind), L("Location: %@", first.deletingLastPathComponent().path)] + lines
+                    + [L("Created: %@", Format.date(created)), L("Modified: %@", Format.date(item.modified))]
             }
             let alert = NSAlert()
-            alert.messageText = urls.count == 1 ? Places.displayName(first) : "\(urls.count) itens"
+            alert.messageText = urls.count == 1 ? Places.displayName(first) : L("%ld items", urls.count)
             alert.informativeText = lines.joined(separator: "\n")
             alert.icon = NSWorkspace.shared.icon(forFile: first.path)
             alert.runModal()

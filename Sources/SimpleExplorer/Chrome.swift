@@ -22,7 +22,7 @@ private struct TabStrip: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(tabs.all) { TabButton(tabs: tabs, browser: $0) }
-            IconButton("plus", "Novo separador (⌘T)") { tabs.open(Places.home) }.padding(.bottom, 3)
+            IconButton("plus", L("New tab (⌘T)")) { tabs.open(Places.home) }.padding(.bottom, 3)
             Spacer(minLength: 40)
         }
         .padding(.leading, 82)
@@ -47,7 +47,7 @@ private struct TabButton: View {
             }
             .buttonStyle(.plain)
             .opacity(active || hover ? 0.8 : 0)
-            .help("Fechar separador (⌘W)")
+            .help(L("Close tab (⌘W)"))
         }
         .padding(.horizontal, 10)
         .frame(minWidth: 70, maxWidth: 210).frame(height: 33)
@@ -102,17 +102,17 @@ private struct BrowserView: View {
             if let error = browser.errorMessage {
                 VStack(spacing: 10) {
                     Image(systemName: "lock.fill").font(.largeTitle).foregroundStyle(.secondary)
-                    Text("Não é possível abrir esta pasta").font(.headline)
+                    Text(L("This folder can’t be opened")).font(.headline)
                     Text(error).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     HStack {
-                        Button("Tentar novamente") { browser.reload() }
-                        Button("Permissões de Acesso Total ao Disco…") {
+                        Button(L("Try again")) { browser.reload() }
+                        Button(L("Full Disk Access settings…")) {
                             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
                         }
                     }
                 }.padding(30)
             } else if browser.items.isEmpty && !browser.isLoading {
-                Text(browser.isSearching ? "Nenhum item corresponde à pesquisa." : "Esta pasta está vazia.")
+                Text(browser.isSearching ? L("No items match your search.") : L("This folder is empty."))
                     .foregroundStyle(.secondary).allowsHitTesting(false)
             }
         }
@@ -125,10 +125,10 @@ private struct NavigationRow: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            IconButton("arrow.left", "Retroceder (⌥←)", enabled: !browser.backStack.isEmpty) { browser.goBack() }
-            IconButton("arrow.right", "Avançar (⌥→)", enabled: !browser.forwardStack.isEmpty) { browser.goForward() }
-            IconButton("arrow.up", "Subir um nível (⌥↑)", enabled: browser.canGoUp) { browser.goUp() }
-            IconButton("arrow.clockwise", "Atualizar (F5)") { browser.reload() }
+            IconButton("arrow.left", L("Back (⌥←)"), enabled: !browser.backStack.isEmpty) { browser.goBack() }
+            IconButton("arrow.right", L("Forward (⌥→)"), enabled: !browser.forwardStack.isEmpty) { browser.goForward() }
+            IconButton("arrow.up", L("Up one level (⌥↑)"), enabled: browser.canGoUp) { browser.goUp() }
+            IconButton("arrow.clockwise", L("Refresh (F5)")) { browser.reload() }
             AddressBar(browser: browser).padding(.leading, 4)
             SearchField(browser: browser).frame(width: 210)
         }
@@ -167,7 +167,7 @@ private struct AddressBar: View {
         HStack(spacing: 0) {
             Image(systemName: Places.symbol(browser.url)).foregroundStyle(folderTint(browser.url)).frame(width: 30)
             if browser.editingAddress { editor } else { breadcrumbs }
-            IconButton(copied ? "checkmark" : "doc.on.doc", "Copiar caminho (⇧⌘C)") {
+            IconButton(copied ? "checkmark" : "doc.on.doc", L("Copy path (⇧⌘C)")) {
                 Actions.copyPaths([browser.url])
                 copied = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { copied = false }
@@ -175,8 +175,8 @@ private struct AddressBar: View {
         }
         .modifier(FieldBox(focused: browser.editingAddress))
         .contextMenu {
-            Button("Copiar endereço") { Actions.copyPaths([browser.url]) }
-            Button("Editar endereço") { browser.editingAddress = true }
+            Button(L("Copy address")) { Actions.copyPaths([browser.url]) }
+            Button(L("Edit address")) { browser.editingAddress = true }
         }
     }
 
@@ -256,7 +256,7 @@ private struct Crumb: View {
                     .background(RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(hoverArrow ? 0.09 : 0)))
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).onHover { hoverArrow = $0 }.help("Mostrar subpastas")
+            .buttonStyle(.plain).onHover { hoverArrow = $0 }.help(L("Show subfolders"))
         }
     }
 
@@ -266,7 +266,7 @@ private struct Crumb: View {
         for item in Listing.sorted(items.filter(\.isFolder), by: .name, ascending: true) {
             menu.addItem(BlockItem(Places.displayName(item.url), "folder") { go(item.url) })
         }
-        if menu.items.isEmpty { menu.addItem(BlockItem("Sem subpastas", enabled: false) {}) }
+        if menu.items.isEmpty { menu.addItem(BlockItem(L("No subfolders"), enabled: false) {}) }
         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 }
@@ -278,7 +278,7 @@ private struct SearchField: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Procurar em \(browser.title)", text: Binding(get: { browser.searchText }, set: { browser.setSearch($0) }))
+            TextField(L("Search %@", browser.title), text: Binding(get: { browser.searchText }, set: { browser.setSearch($0) }))
                 .textFieldStyle(.plain).focused($focused)
                 .onSubmit { browser.focusContent() }
                 .onExitCommand { browser.setSearch(""); browser.focusContent() }
@@ -305,41 +305,41 @@ private struct CommandBar: View {
         let any = !browser.selection.isEmpty
         HStack(spacing: 4) {
             Menu {
-                Button("Pasta", systemImage: "folder") { Actions.create(folder: true, in: browser) }
-                Button("Documento de texto", systemImage: "doc.text") { Actions.create(folder: false, in: browser) }
-            } label: { Label("Novo", systemImage: "plus.circle").labelStyle(.titleAndIcon) }
+                Button(L("Folder"), systemImage: "folder") { Actions.create(folder: true, in: browser) }
+                Button(L("Text document"), systemImage: "doc.text") { Actions.create(folder: false, in: browser) }
+            } label: { Label(L("New"), systemImage: "plus.circle").labelStyle(.titleAndIcon) }
                 .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 6)
             separator
-            IconButton("scissors", "Cortar (⌘X)", enabled: any) { Actions.copy(browser, cut: true) }
-            IconButton("doc.on.doc", "Copiar (⌘C)", enabled: any) { Actions.copy(browser, cut: false) }
-            IconButton("doc.on.clipboard", "Colar (⌘V)") { Actions.paste(browser) }
-            IconButton("pencil", "Mudar o nome (F2)", enabled: browser.selection.count == 1) { browser.renameRequest = browser.selection.first }
-            IconButton("trash", "Eliminar (⌘⌫)", enabled: any) { Actions.trash(browser) }
+            IconButton("scissors", L("Cut (⌘X)"), enabled: any) { Actions.copy(browser, cut: true) }
+            IconButton("doc.on.doc", L("Copy (⌘C)"), enabled: any) { Actions.copy(browser, cut: false) }
+            IconButton("doc.on.clipboard", L("Paste (⌘V)")) { Actions.paste(browser) }
+            IconButton("pencil", L("Rename (F2)"), enabled: browser.selection.count == 1) { browser.renameRequest = browser.selection.first }
+            IconButton("trash", L("Delete (⌘⌫)"), enabled: any) { Actions.trash(browser) }
             separator
             Menu {
-                Picker("Ordenar por", selection: Binding(get: { browser.sortKey }, set: { browser.setSort($0, ascending: browser.ascending) })) {
+                Picker(L("Sort by"), selection: Binding(get: { browser.sortKey }, set: { browser.setSort($0, ascending: browser.ascending) })) {
                     ForEach(SortKey.allCases, id: \.self) { Text($0.title) }
                 }.pickerStyle(.inline)
-                Picker("Ordem", selection: Binding(get: { browser.ascending }, set: { browser.setSort(browser.sortKey, ascending: $0) })) {
-                    Text("Ascendente").tag(true)
-                    Text("Descendente").tag(false)
+                Picker(L("Order"), selection: Binding(get: { browser.ascending }, set: { browser.setSort(browser.sortKey, ascending: $0) })) {
+                    Text(L("Ascending")).tag(true)
+                    Text(L("Descending")).tag(false)
                 }.pickerStyle(.inline)
-            } label: { Label("Ordenar", systemImage: "arrow.up.arrow.down").labelStyle(.titleAndIcon) }
+            } label: { Label(L("Sort"), systemImage: "arrow.up.arrow.down").labelStyle(.titleAndIcon) }
                 .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 6)
             Menu {
-                Picker("Ver", selection: $browser.viewMode) {
-                    Label("Detalhes", systemImage: "list.bullet").tag(ViewMode.details)
-                    Label("Ícones grandes", systemImage: "square.grid.2x2").tag(ViewMode.icons)
+                Picker(L("View"), selection: $browser.viewMode) {
+                    Label(L("Details"), systemImage: "list.bullet").tag(ViewMode.details)
+                    Label(L("Large icons"), systemImage: "square.grid.2x2").tag(ViewMode.icons)
                 }.pickerStyle(.inline)
-                Toggle("Itens ocultos", isOn: $places.showHidden)
-            } label: { Label("Ver", systemImage: "list.bullet.rectangle").labelStyle(.titleAndIcon) }
+                Toggle(L("Hidden items"), isOn: $places.showHidden)
+            } label: { Label(L("View"), systemImage: "list.bullet.rectangle").labelStyle(.titleAndIcon) }
                 .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 6)
             Spacer()
             Button { Actions.openInVSCode([target]) } label: {
-                Label("Open with VS Code", systemImage: "chevron.left.forwardslash.chevron.right").font(.system(size: 12))
+                Label(L("Open with VS Code"), systemImage: "chevron.left.forwardslash.chevron.right").font(.system(size: 12))
             }
             .buttonStyle(.borderless)
-            .help("Abrir «\(target.lastPathComponent)» no Visual Studio Code")
+            .help(L("Open “%@” in Visual Studio Code", target.lastPathComponent))
         }
         .padding(.horizontal, 10).padding(.vertical, 5)
     }
@@ -363,13 +363,13 @@ private struct Sidebar: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 1) {
                 row(Places.home)
-                header("Acesso Rápido")
+                header(L("Quick Access"))
                 ForEach(places.pinned, id: \.self) { row($0, pinned: true) }
                 if !places.frequent.isEmpty {
-                    header("Mais usadas")
+                    header(L("Most used"))
                     ForEach(places.frequent, id: \.self) { row($0, frequent: true) }
                 }
-                header("Este Mac")
+                header(L("This Mac"))
                 ForEach(places.volumes) { VolumeRow(volume: $0, active: browser.url == $0.url) { browser.navigate(to: $0) } }
             }
             .padding(8)
@@ -391,18 +391,18 @@ private struct Sidebar: View {
         }
         .help(url.path)
         .contextMenu {
-            Button("Abrir num novo separador") { Actions.controller(for: browser)?.tabs.open(url) }
-            Button("Open with VS Code") { Actions.openInVSCode([url]) }
-            Button("Copiar como caminho") { Actions.copyPaths([url]) }
+            Button(L("Open in new tab")) { Actions.controller(for: browser)?.tabs.open(url) }
+            Button(L("Open with VS Code")) { Actions.openInVSCode([url]) }
+            Button(L("Copy as path")) { Actions.copyPaths([url]) }
             Divider()
             if let i = places.pinned.firstIndex(of: url), pinned {
-                Button("Mover para cima") { places.movePin(from: [i], to: i - 1) }.disabled(i == 0)
-                Button("Mover para baixo") { places.movePin(from: [i], to: i + 2) }.disabled(i == places.pinned.count - 1)
+                Button(L("Move up")) { places.movePin(from: [i], to: i - 1) }.disabled(i == 0)
+                Button(L("Move down")) { places.movePin(from: [i], to: i + 2) }.disabled(i == places.pinned.count - 1)
             }
             if url != Places.home {
-                Button(places.isPinned(url) ? "Remover do Acesso Rápido" : "Afixar no Acesso Rápido") { places.togglePin(url) }
+                Button(places.isPinned(url) ? L("Unpin from Quick Access") : L("Pin to Quick Access")) { places.togglePin(url) }
             }
-            if frequent { Button("Remover das mais usadas") { places.forget(url) } }
+            if frequent { Button(L("Remove from most used")) { places.forget(url) } }
         }
     }
 }
@@ -441,7 +441,7 @@ private struct VolumeRow: View {
                 Text(volume.name).lineLimit(1)
                 if volume.total > 0 {
                     ProgressView(value: Double(max(0, volume.total - volume.free)), total: Double(volume.total)).controlSize(.mini)
-                    Text("\(Format.size(volume.free)) livres de \(Format.size(volume.total))")
+                    Text(L("%1$@ free of %2$@", Format.size(volume.free), Format.size(volume.total)))
                         .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
@@ -456,18 +456,18 @@ private struct StatusBar: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text(browser.items.count == 1 ? "1 item" : "\(browser.items.count) itens")
-            if browser.isSearching && browser.items.count >= Listing.searchLimit { Text("(limite atingido, refine a pesquisa)") }
+            Text(L("%ld items", browser.items.count))
+            if browser.isSearching && browser.items.count >= Listing.searchLimit { Text(L("(limit reached, refine your search)")) }
             if !browser.selection.isEmpty {
                 let sizes = browser.selectedItems.compactMap(\.size)
-                Text((browser.selection.count == 1 ? "1 selecionado" : "\(browser.selection.count) selecionados")
+                Text(L("%ld selected", browser.selection.count)
                     + (sizes.isEmpty ? "" : "  \(Format.size(sizes.reduce(0, +)))"))
             }
             Spacer()
             if browser.isLoading && browser.isSearching { ProgressView().controlSize(.mini) }
-            IconButton("list.bullet", "Detalhes", size: 20) { browser.viewMode = .details }
+            IconButton("list.bullet", L("Details"), size: 20) { browser.viewMode = .details }
                 .opacity(browser.viewMode == .details ? 1 : 0.5)
-            IconButton("square.grid.2x2", "Ícones grandes", size: 20) { browser.viewMode = .icons }
+            IconButton("square.grid.2x2", L("Large icons"), size: 20) { browser.viewMode = .icons }
                 .opacity(browser.viewMode == .icons ? 1 : 0.5)
         }
         .font(.system(size: 11)).foregroundStyle(.secondary)

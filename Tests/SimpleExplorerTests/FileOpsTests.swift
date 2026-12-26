@@ -24,8 +24,8 @@ final class FileOpsTests: XCTestCase {
         let a = try file("a.txt")
         _ = FileOps.transfer([a], to: dir, move: false) { _ in .skip }
         _ = FileOps.transfer([a], to: dir, move: false) { _ in .skip }
-        XCTAssertNotNil(text("a - Cópia.txt"))
-        XCTAssertNotNil(text("a - Cópia (2).txt"))
+        XCTAssertNotNil(text("a - Copy.txt"))
+        XCTAssertNotNil(text("a - Copy (2).txt"))
     }
 
     func testMoveAndUndo() throws {

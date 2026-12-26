@@ -59,7 +59,7 @@ final class WindowTests: XCTestCase {
     func testNewFolderEnterAndBack() async {
         c.newFolder(nil)
         await typeName("Teste")
-        await until("pasta com nome") { self.exists("Teste") && !self.exists("Nova pasta") }
+        await until("pasta com nome") { self.exists("Teste") && !self.exists("New folder") }
         await select("Teste")
         key(13, 36)
         XCTAssertEqual(b.url.lastPathComponent, "Teste")
@@ -93,9 +93,9 @@ final class WindowTests: XCTestCase {
         await select("nota.txt")
         c.copy(nil)
         c.paste(nil)
-        await until("cópia criada") { self.exists("nota - Cópia.txt") && self.b.selection.first?.lastPathComponent == "nota - Cópia.txt" }
+        await until("cópia criada") { self.exists("nota - Copy.txt") && self.b.selection.first?.lastPathComponent == "nota - Copy.txt" }
         c.performUndo(nil)
-        XCTAssertFalse(exists("nota - Cópia.txt"))
+        XCTAssertFalse(exists("nota - Copy.txt"))
     }
 
     func testCutPasteUndo() async {

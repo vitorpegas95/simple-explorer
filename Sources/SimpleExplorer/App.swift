@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    /// `open -a "Simple Explorer" pasta`, largar uma pasta no ícone do Dock, "Abrir com".
+    /// `open -a "Simple Explorer" pasta`, largar uma pasta no ícone do Dock, L("Open with").
     func application(_ app: NSApplication, open urls: [URL]) {
         for url in urls where url.isFileURL {
             let folder = FileItem(url: url).isFolder ? url : url.deletingLastPathComponent()
@@ -54,6 +54,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func closeTab(_ b: Browser, in tabs: Tabs) {
         if !tabs.close(b) { windows.first { $0.tabs === tabs }?.window?.close() }
+    }
+
+    /// Corre o mesmo script do repositório, incluído na app.
+    @objc func addFinderAction(_ sender: Any?) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/bash")
+        p.arguments = [Bundle.main.path(forResource: "install-finder-action", ofType: "sh") ?? ""]
+        do {
+            try p.run()
+            p.waitUntilExit()
+            guard p.terminationStatus == 0 else { throw OpError(message: "exit \(p.terminationStatus)") }
+            let alert = NSAlert()
+            alert.messageText = L("“Open with VS Code” was added to Finder")
+            alert.informativeText = L("Right-click a file or folder in Finder and choose Quick Actions.")
+            alert.runModal()
+        } catch { Actions.fail(L("Couldn’t add the Finder action"), error.localizedDescription) }
     }
 
     @objc func newWindow(_ sender: Any?) {
@@ -170,53 +186,56 @@ enum MainMenu {
         let bar = NSMenu()
         func key(_ k: Int) -> String { String(UnicodeScalar(k)!) }
 
+        let finder = item(L("Add “Open with VS Code” to Finder"), #selector(AppDelegate.addFinderAction))
+        finder.target = AppDelegate.shared
         add(bar, "Simple Explorer", [
-            item("Acerca do Simple Explorer", #selector(NSApplication.orderFrontStandardAboutPanel(_:))), .separator(),
-            item("Ocultar Simple Explorer", #selector(NSApplication.hide(_:)), "h"),
-            item("Ocultar outras", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]), .separator(),
-            item("Sair do Simple Explorer", #selector(NSApplication.terminate(_:)), "q"),
+            item(L("About Simple Explorer"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))), .separator(),
+            finder, .separator(),
+            item(L("Hide Simple Explorer"), #selector(NSApplication.hide(_:)), "h"),
+            item(L("Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]), .separator(),
+            item(L("Quit Simple Explorer"), #selector(NSApplication.terminate(_:)), "q"),
         ])
-        let newWindow = item("Nova janela", #selector(AppDelegate.newWindow(_:) as (AppDelegate) -> (Any?) -> Void), "n")
+        let newWindow = item(L("New window"), #selector(AppDelegate.newWindow(_:) as (AppDelegate) -> (Any?) -> Void), "n")
         newWindow.target = AppDelegate.shared
-        add(bar, "Ficheiro", [
+        add(bar, L("File"), [
             newWindow,
-            item("Novo separador", #selector(W.newTab), "t"),
-            item("Nova pasta", #selector(W.newFolder), "n", [.command, .shift]), .separator(),
-            item("Abrir", #selector(W.openSelection), "o"),
-            item("Open with VS Code", #selector(W.openVSCode), "e", [.command, .shift]),
-            item("Mudar o nome", #selector(W.renameItem)),
-            item("Eliminar", #selector(W.trashItems)),
-            item("Propriedades", #selector(W.properties), "i"), .separator(),
-            item("Fechar separador", #selector(W.closeTab), "w"),
-            item("Fechar janela", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
+            item(L("New tab"), #selector(W.newTab), "t"),
+            item(L("New folder"), #selector(W.newFolder), "n", [.command, .shift]), .separator(),
+            item(L("Open"), #selector(W.openSelection), "o"),
+            item(L("Open with VS Code"), #selector(W.openVSCode), "e", [.command, .shift]),
+            item(L("Rename"), #selector(W.renameItem)),
+            item(L("Delete"), #selector(W.trashItems)),
+            item(L("Properties"), #selector(W.properties), "i"), .separator(),
+            item(L("Close tab"), #selector(W.closeTab), "w"),
+            item(L("Close window"), #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
         ])
-        add(bar, "Editar", [
-            item("Desfazer", #selector(W.performUndo), "z"), .separator(),
-            item("Cortar", #selector(NSText.cut(_:)), "x"),
-            item("Copiar", #selector(NSText.copy(_:)), "c"),
-            item("Colar", #selector(NSText.paste(_:)), "v"),
-            item("Copiar como caminho", #selector(W.copyPath), "c", [.command, .shift]),
-            item("Selecionar tudo", #selector(NSText.selectAll(_:)), "a"), .separator(),
-            item("Procurar", #selector(W.focusSearch), "f"),
+        add(bar, L("Edit"), [
+            item(L("Undo"), #selector(W.performUndo), "z"), .separator(),
+            item(L("Cut"), #selector(NSText.cut(_:)), "x"),
+            item(L("Copy"), #selector(NSText.copy(_:)), "c"),
+            item(L("Paste"), #selector(NSText.paste(_:)), "v"),
+            item(L("Copy as path"), #selector(W.copyPath), "c", [.command, .shift]),
+            item(L("Select all"), #selector(NSText.selectAll(_:)), "a"), .separator(),
+            item(L("Search"), #selector(W.focusSearch), "f"),
         ])
-        add(bar, "Ver", [
-            item("Detalhes", #selector(W.showDetails), "1"),
-            item("Ícones grandes", #selector(W.showIcons), "2"),
-            item("Itens ocultos", #selector(W.toggleHidden), ".", [.command, .shift]), .separator(),
-            item("Atualizar", #selector(W.refresh), key(NSF5FunctionKey), []),
+        add(bar, L("View"), [
+            item(L("Details"), #selector(W.showDetails), "1"),
+            item(L("Large icons"), #selector(W.showIcons), "2"),
+            item(L("Hidden items"), #selector(W.toggleHidden), ".", [.command, .shift]), .separator(),
+            item(L("Refresh"), #selector(W.refresh), key(NSF5FunctionKey), []),
         ])
-        add(bar, "Ir", [
-            item("Retroceder", #selector(W.back), "["),
-            item("Avançar", #selector(W.forward), "]"),
-            item("Subir um nível", #selector(W.up)),
-            item("Pasta pessoal", #selector(W.goHome), "h", [.command, .shift]),
-            item("Editar endereço", #selector(W.editAddress), "l"),
+        add(bar, L("Go"), [
+            item(L("Back"), #selector(W.back), "["),
+            item(L("Forward"), #selector(W.forward), "]"),
+            item(L("Up one level"), #selector(W.up)),
+            item(L("Home folder"), #selector(W.goHome), "h", [.command, .shift]),
+            item(L("Edit address"), #selector(W.editAddress), "l"),
         ])
-        NSApp.windowsMenu = add(bar, "Janela", [
-            item("Minimizar", #selector(NSWindow.performMiniaturize(_:)), "m"),
-            item("Zoom", #selector(NSWindow.performZoom(_:))), .separator(),
-            item("Separador seguinte", #selector(W.nextTab), "\t", .control),
-            item("Separador anterior", #selector(W.previousTab), "\t", [.control, .shift]),
+        NSApp.windowsMenu = add(bar, L("Window"), [
+            item(L("Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m"),
+            item(L("Zoom"), #selector(NSWindow.performZoom(_:))), .separator(),
+            item(L("Next tab"), #selector(W.nextTab), "\t", .control),
+            item(L("Previous tab"), #selector(W.previousTab), "\t", [.control, .shift]),
         ])
         return bar
     }

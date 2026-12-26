@@ -160,8 +160,8 @@ struct FileListView: NSViewRepresentable {
         let table = ExplorerTable()
         let c = context.coordinator
         table.browser = browser
-        for (id, title, width) in [("name", "Nome", 220.0), ("location", "Localização", 220), ("modified", "Data de modificação", 140),
-                                   ("kind", "Tipo", 170), ("size", "Tamanho", 90)] {
+        for (id, title, width) in [("name", L("Name"), 220.0), ("location", L("Location"), 220), ("modified", L("Date modified"), 140),
+                                   ("kind", L("Type"), 170), ("size", L("Size"), 90)] {
             let col = NSTableColumn(identifier: .init(id))
             col.title = title
             col.width = width

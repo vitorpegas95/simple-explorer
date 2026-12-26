@@ -65,4 +65,4 @@ cat > "$C/document.wflow" <<'P'
 P
 plutil -lint "$C/Info.plist" "$C/document.wflow"
 /System/Library/CoreServices/pbs -update
-echo "Instalado. Se não aparecer, reinicie o Finder: killall Finder"
+echo "Installed. If it does not show up, restart Finder: killall Finder"

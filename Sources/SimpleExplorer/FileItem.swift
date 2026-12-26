@@ -29,7 +29,7 @@ struct FileItem: Identifiable, Equatable, Sendable {
         isFolder = folder
         modified = values?.contentModificationDate
         size = (values?.isDirectory ?? false) ? nil : values?.fileSize.map(Int64.init)
-        kind = folder ? "Pasta de ficheiros" : (values?.localizedTypeDescription ?? "Ficheiro")
+        kind = folder ? L("File folder") : (values?.localizedTypeDescription ?? L("File"))
     }
 }
 
@@ -38,10 +38,10 @@ enum SortKey: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .name: "Nome"
-        case .modified: "Data de modificação"
-        case .kind: "Tipo"
-        case .size: "Tamanho"
+        case .name: L("Name")
+        case .modified: L("Date modified")
+        case .kind: L("Type")
+        case .size: L("Size")
         }
     }
 }
@@ -96,7 +96,8 @@ enum Listing {
 enum Format {
     private static let date: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "dd/MM/yyyy HH:mm"
+        f.dateStyle = .short
+        f.timeStyle = .short
         return f
     }()
     static func date(_ d: Date?) -> String { d.map(date.string(from:)) ?? "" }
