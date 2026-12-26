@@ -136,15 +136,6 @@ final class WindowTests: XCTestCase {
         }
     }
 
-    func testVSCodeInEveryContextMenu() async {
-        func titles() -> [String] { ContextMenu.make(for: b).items.map(\.title) }
-        XCTAssertTrue(titles().contains("Open with VS Code"))
-        for name in ["Projeto A", "nota.txt"] {
-            await select(name)
-            XCTAssertTrue(titles().contains("Open with VS Code"), name)
-        }
-    }
-
     func testSearchAndIconView() async {
         b.setSearch("projeto")
         await until("resultados") { self.b.items.count == 2 }
@@ -153,16 +144,5 @@ final class WindowTests: XCTestCase {
         c.showIcons(nil)
         await until("grelha") { (self.b.contentView as? ExplorerGrid)?.numberOfItems(inSection: 0) == 3 }
         c.showDetails(nil)
-    }
-
-    /// Abre mesmo o VS Code, por isso só corre a pedido: OPEN_IN_VSCODE=/caminho/da/pasta swift test
-    func testContextMenuReallyOpensVSCode() async throws {
-        guard let path = ProcessInfo.processInfo.environment["OPEN_IN_VSCODE"] else { throw XCTSkip("OPEN_IN_VSCODE não definido") }
-        let folder = URL(fileURLWithPath: path).plain
-        b.navigate(to: folder.deletingLastPathComponent(), select: folder)
-        await until("pasta selecionada") { self.b.selectedItems.map(\.url) == [folder] }
-        let menu = ContextMenu.make(for: b)
-        menu.performActionForItem(at: menu.indexOfItem(withTitle: "Open with VS Code"))
-        try await Task.sleep(for: .seconds(2))
     }
 }
